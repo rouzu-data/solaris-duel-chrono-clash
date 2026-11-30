@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SOLARIS DUEL: CHRONO CLASH</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="frame">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-kicker">OBSIDIAN OBSERVATORY</span>
+        <h1>SOLARIS DUEL: <span>CHRONO CLASH</span></h1>
+      </div>
+      <div class="mode-panel" aria-label="Game mode">
+        <span class="mode-label">MODE</span>
+        <button id="mode-2p" class="mode-btn active" type="button" data-mode="2p">2P Local</button>
+        <button id="mode-cpu" class="mode-btn" type="button" data-mode="cpu">1P vs CPU</button>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <canvas id="game" width="1280" height="720" aria-label="Solaris Duel Chrono Clash fighting game arena"></canvas>
+      <div class="scanline" aria-hidden="true"></div>
+    </main>
+
+    <footer class="controls" aria-label="Controls">
+      <section class="control-card p1">
+        <h2>VANE <span>P1 / Crimson Glaive</span></h2>
+        <p><kbd>A</kbd><kbd>D</kbd> Move <kbd>W</kbd> Jump <kbd>S</kbd> Block</p>
+        <p><kbd>F</kbd> Jab <kbd>G</kbd> Glaive Sweep <kbd>H</kbd> Dash Thrust</p>
+      </section>
+      <section class="control-card center">
+        <h2>ARENA <span>Keyboard + Mouse</span></h2>
+        <p><kbd>Enter</kbd> Start / Rematch <kbd>P</kbd> Pause <kbd>M</kbd> Toggle Mode</p>
+        <p>P2 Mouse: <kbd>LMB</kbd> Hook <kbd>RMB</kbd> Uppercut <kbd>MMB</kbd> Seismic Wave, cursor moves, wheel jumps</p>
+      </section>
+      <section class="control-card p2">
+        <h2>KORA <span>P2 / Cobalt Gauntlets</span></h2>
+        <p><kbd>&larr;</kbd><kbd>&rarr;</kbd> Move <kbd>&uarr;</kbd> Jump <kbd>&darr;</kbd> Block</p>
+        <p><kbd>J</kbd> Hook <kbd>K</kbd> Uppercut <kbd>L</kbd> Seismic Wave</p>
+      </section>
+    </footer>
+  </div>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
