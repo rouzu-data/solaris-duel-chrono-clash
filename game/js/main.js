@@ -88,17 +88,28 @@ function resetRound() {
 }
 
 function setMode(mode) {
-  state.mode = mode;
-  document.querySelectorAll(".mode-btn").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.mode === mode);
-  });
+  state.mode = mode === "cpu" ? "cpu" : "2p";
 }
 
-document.querySelectorAll(".mode-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    audio.unlock();
-    setMode(btn.dataset.mode);
-  });
+// The mode toggle now lives inside the canvas HUD, keeping the page full-bleed.
+function canvasPoint(event) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (event.clientX - rect.left) * (canvas.width / rect.width),
+    y: (event.clientY - rect.top) * (canvas.height / rect.height),
+  };
+}
+
+canvas.addEventListener("click", (event) => {
+  const point = canvasPoint(event);
+  if (!renderer.isInsideModePill(point.x, point.y)) return;
+  audio.unlock();
+  setMode(renderer.modeFromPillX(point.x));
+});
+
+canvas.addEventListener("mousemove", (event) => {
+  const point = canvasPoint(event);
+  canvas.style.cursor = renderer.isInsideModePill(point.x, point.y) ? "pointer" : "default";
 });
 
 function startFight() {
@@ -440,58 +451,99 @@ function stageShot(name) {
   const stepN = (n) => { for (let i = 0; i < n; i += 1) simStep(); };
 
   if (name === "cover") {
+    // Close-quarters counter combo: glaive sweep catches Kora in recovery.
     state.timer = 72;
+    state.time = 2400;
     p1.x = 520; p2.x = 690; p1.facing = 1; p2.facing = -1;
     p1.health = 78; p2.health = 64;
+    p1.guard = 86; p2.guard = 44;
     p1.displayHealth = 78; p2.displayHealth = 64;
-    // Script a clash: Vane heavy sweep hits Kora during recovery for counter.
-    stepN(10);
-    beginAttack(p2, "heavy"); // Kora whiffs/recovery setup
-    stepN(18); // Kora in recovery
+    stepN(8);
+    beginAttack(p2, "heavy");
+    stepN(18);
     beginAttack(p1, "heavy");
-    stepN(12); // active hit
-    p2.comboCount = 3; p2.comboTimer = 60;
-    state.callouts.push({ text: "COUNTER!", x: 610, y: 300, color: "#FFB703", life: 40, maxLife: 40, vy: -0.2 });
-    state.callouts.push({ text: "3 HIT COMBO!", x: 640, y: 160, color: "#E63946", life: 50, maxLife: 50, vy: -0.2 });
-    state.effects.push({ type: "hit", x: 640, y: 470, dir: 1, life: 16, maxLife: 16, color: "#FFB703" });
-    state.effects.push({ type: "spark", x: 650, y: 460, dir: 1, life: 18, maxLife: 18, color: "#FFFFFF" });
-    p1.hitstop = 7; p2.hitstop = 6;
+    stepN(13);
+    p1.x = 520; p2.x = 690;
+    p1.moveFrame = 13;
+    p1.health = 78; p2.health = 64;
+    p1.displayHealth = 78; p2.displayHealth = 64;
+    p1.guard = 86; p2.guard = 44;
+    p1.action = "attack"; p1.hitstop = 8;
+    p2.action = "hitstun"; p2.hitstun = 24; p2.hitstop = 7;
+    p1.comboCount = 12; p1.comboTimer = 70;
+    p1.stats.hitsLanded = 12; p1.stats.damageDealt = 480; p1.stats.counters = 2;
+    state.callouts.push({ text: "COUNTER!", x: 602, y: 300, color: "#FFD25A", life: 52, maxLife: 52, vy: -0.05 });
+    state.callouts.push({ text: "12 HITS! • 480 DMG", x: 640, y: 208, color: "#FFF0B8", life: 56, maxLife: 56, vy: -0.05 });
+    state.effects.push({ type: "hit", x: 646, y: 452, dir: 1, life: 20, maxLife: 20, color: "#FFD25A" });
+    state.effects.push({ type: "spark", x: 652, y: 446, dir: 1, life: 22, maxLife: 22, color: "#FFFFFF" });
+    state.effects.push({ type: "slash", x: 620, y: 438, dir: 1, angle: -0.18, life: 22, maxLife: 22, color: "#E63946" });
+    state.effects.push({ type: "damage", x: 714, y: 402, value: 58, color: "#FFF3C4", life: 34, maxLife: 34 });
+    state.effects.push({ type: "damage", x: 566, y: 370, value: 42, color: "#FFC857", life: 32, maxLife: 32 });
   } else if (name === "ranges") {
+    // Full glaive reach meets a lit hexagonal guard shield.
     state.timer = 64;
-    state.showRanges = true;
-    p1.x = 430; p2.x = 760; p1.facing = 1; p2.facing = -1;
+    state.time = 3800;
+    p1.x = 570; p2.x = 735; p1.facing = 1; p2.facing = -1;
     p1.health = 86; p2.health = 92;
+    p1.guard = 74; p2.guard = 62;
     p1.displayHealth = 86; p2.displayHealth = 92;
     beginAttack(p1, "heavy");
-    stepN(12); // active sweep
-    p2.action = "block"; p2.blockstun = 12; p2.guard = 62;
-    state.callouts.push({ text: "BLOCKED", x: 760, y: 360, color: "#E0FBFC", life: 40, maxLife: 40, vy: -0.2 });
-    state.effects.push({ type: "block", x: 740, y: 450, dir: -1, life: 20, maxLife: 20, color: "#00B4D8" });
+    p1.moveHasHit = true; // keep the staged sweep active for the reach read
+    stepN(13);
+    p1.x = 570; p2.x = 735;
+    p1.moveFrame = 13;
+    p1.action = "attack";
+    p2.action = "block"; p2.blockstun = 22; p2.guard = 62;
+    state.callouts.push({ text: "BLOCKED", x: 742, y: 330, color: "#DFFBFF", life: 48, maxLife: 48, vy: -0.04 });
+    state.effects.push({ type: "block", x: 736, y: 438, dir: -1, life: 28, maxLife: 28, color: "#00B4D8" });
+    state.effects.push({ type: "slash", x: 628, y: 430, dir: 1, angle: -0.1, life: 26, maxLife: 26, color: "#E63946" });
   } else if (name === "special") {
+    // Kora's Seismic Wave and uppercut punish Vane's whiffed thrust.
     state.timer = 53;
-    p1.x = 470; p2.x = 820; p1.facing = 1; p2.facing = -1;
+    state.time = 5200;
+    p1.x = 610; p2.x = 770; p1.facing = 1; p2.facing = -1;
+    p1.health = 72; p2.health = 68;
+    p1.guard = 38; p2.guard = 88;
+    p1.displayHealth = 72; p2.displayHealth = 68;
+    beginAttack(p2, "special");
+    stepN(17);
+    p1.x = 610; p2.x = 770;
+    p2.move = { ...p2.moves.heavy };
+    p2.moveFrame = 12;
+    p2.action = "attack"; p2.facing = -1;
+    p1.action = "hitstun"; p1.hitstun = 22; p1.hitstop = 8;
     p1.health = 72; p2.health = 68;
     p1.displayHealth = 72; p2.displayHealth = 68;
-    // Kora seismic wave projectile mid-air, Vane dash thrust lunging.
-    beginAttack(p2, "special");
-    stepN(16); // spawn projectile
-    beginAttack(p1, "special");
-    stepN(8);
-    state.callouts.push({ text: "COUNTER!", x: 650, y: 300, color: "#00B4D8", life: 35, maxLife: 35, vy: -0.2 });
+    p1.guard = 38; p2.guard = 88;
+    p2.stats.hitsLanded = 8; p2.stats.specialsLanded = 2; p2.stats.damageDealt = 268;
+    state.callouts.push({ text: "COUNTER!", x: 686, y: 292, color: "#8CEBFF", life: 46, maxLife: 46, vy: -0.05 });
+    state.effects.push({ type: "wave", x: 676, y: 500, dir: -1, life: 24, maxLife: 24, color: "#4DDCFF" });
+    state.effects.push({ type: "hit", x: 658, y: 442, dir: -1, life: 22, maxLife: 22, color: "#8CEBFF" });
+    state.effects.push({ type: "spark", x: 650, y: 436, dir: -1, life: 24, maxLife: 24, color: "#FFFFFF" });
+    state.effects.push({ type: "damage", x: 600, y: 382, value: 64, color: "#8CEBFF", life: 36, maxLife: 36 });
+    state.effects.push({ type: "damage", x: 720, y: 370, value: 37, color: "#FFF3C4", life: 32, maxLife: 32 });
   } else if (name === "winner") {
-    state.timer = 0;
-    p1.x = 560; p2.x = 760; p1.facing = 1; p2.facing = -1;
+    // Decisive round finish with the exact victory card and round statistics.
+    state.timer = 18;
+    state.time = 6600;
+    p1.x = 575; p2.x = 735; p1.facing = 1; p2.facing = -1;
     p1.health = 34; p2.health = 0;
+    p1.guard = 74; p2.guard = 18;
     p1.displayHealth = 34; p2.displayHealth = 0;
-    p1.roundWins = 1; p2.roundWins = 0;
-    p1.stats.hitsLanded = 9; p1.stats.counters = 2; p1.stats.damageDealt = 74;
+    p1.roundWins = 0; p2.roundWins = 0;
+    p1.stats.hitsLanded = 12; p1.stats.counters = 2; p1.stats.damageDealt = 480;
     endRound(p1, true);
-    state.state = "match_over";
-    state.matchWinner = p1;
+    state.state = "round_over";
     state.round = 1;
+    state.roundEndTimer = 100000;
+    p2.action = "ko"; p1.action = "idle"; p1.move = null;
+    state.effects.push({ type: "hit", x: 706, y: 452, dir: 1, life: 26, maxLife: 26, color: "#FFD25A" });
+    state.effects.push({ type: "spark", x: 712, y: 446, dir: 1, life: 28, maxLife: 28, color: "#FFFFFF" });
+    state.effects.push({ type: "damage", x: 760, y: 392, value: 58, color: "#FFF3C4", life: 38, maxLife: 38 });
   } else {
     return false;
   }
+  state.shake = 0;
   render();
   return true;
 }
